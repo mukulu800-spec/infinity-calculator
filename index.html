@@ -1,0 +1,510 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Infinity Scientific Calculator</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e293b">
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: Arial, sans-serif;
+    background: #0f172a;
+    color: white;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+}
+
+body.light {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.app {
+    width: 100%;
+    max-width: 430px;
+    background: #1e293b;
+    padding: 18px;
+    border-radius: 24px;
+    box-shadow: 0 15px 45px #0005;
+}
+
+.light .app { background: white; }
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.header h2 { font-size: 19px; }
+
+.header button {
+    border: none;
+    background: #334155;
+    color: white;
+    padding: 9px;
+    border-radius: 9px;
+}
+
+.screen {
+    background: #0f172a;
+    border-radius: 15px;
+    padding: 15px;
+    margin-bottom: 15px;
+}
+
+.expression {
+    color: #94a3b8;
+    min-height: 22px;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+#display {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: white;
+    text-align: right;
+    font-size: 35px;
+    outline: none;
+    margin-top: 10px;
+}
+
+.light .screen { background: #e2e8f0; }
+.light #display { color: #0f172a; }
+
+.mode {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.mode button {
+    flex: 1;
+    padding: 9px;
+    border: none;
+    border-radius: 8px;
+    background: #334155;
+    color: white;
+}
+
+.mode button.active { background: #2563eb; }
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+}
+
+.grid button {
+    min-height: 52px;
+    border: none;
+    border-radius: 11px;
+    background: #334155;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.grid button:active { transform: scale(.95); }
+
+.grid .scientific { background: #475569; }
+.grid .operator { background: #2563eb; }
+.grid .danger { background: #dc2626; }
+.grid .equal {
+    background: #16a34a;
+    grid-column: span 2;
+}
+
+.history {
+    margin-top: 16px;
+    background: #0f172a;
+    border-radius: 12px;
+    padding: 12px;
+    max-height: 130px;
+    overflow-y: auto;
+}
+
+.history h3 {
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.history p {
+    color: #94a3b8;
+    font-size: 13px;
+    padding: 4px 0;
+    overflow-wrap: anywhere;
+}
+
+.light .history { background: #e2e8f0; }
+
+.footer {
+    text-align: center;
+    margin-top: 13px;
+    color: #94a3b8;
+    font-size: 11px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <div class="header">
+        <h2>∞ Infinity Calculator</h2>
+        <button onclick="toggleTheme()">☀ / ☾</button>
+    </div>
+
+    <div class="screen">
+        <div class="expression" id="expression">Ready</div>
+        <input id="display" value="0" readonly>
+    </div>
+
+    <div class="mode">
+        <button id="deg" class="active" onclick="setMode('DEG')">DEG</button>
+        <button id="rad" onclick="setMode('RAD')">RAD</button>
+    </div>
+
+    <div class="grid" id="keys">
+        <button class="scientific" data-action="memory-clear">MC</button>
+        <button class="scientific" data-action="memory-recall">MR</button>
+        <button class="scientific" data-action="memory-add">M+</button>
+        <button class="scientific" data-action="memory-subtract">M-</button>
+        <button class="danger" data-action="clear">AC</button>
+
+        <button class="scientific" data-action="function" data-value="sin">sin</button>
+        <button class="scientific" data-action="function" data-value="cos">cos</button>
+        <button class="scientific" data-action="function" data-value="tan">tan</button>
+        <button class="scientific" data-action="function" data-value="log">log</button>
+        <button class="scientific" data-action="function" data-value="ln">ln</button>
+
+        <button class="scientific" data-action="function" data-value="sqrt">√</button>
+        <button class="scientific" data-action="function" data-value="square">x²</button>
+        <button class="scientific" data-action="function" data-value="reciprocal">1/x</button>
+        <button class="scientific" data-action="function" data-value="factorial">n!</button>
+        <button class="scientific" data-action="function" data-value="pi">π</button>
+
+        <button class="scientific" data-action="function" data-value="exp">eˣ</button>
+        <button class="scientific" data-action="function" data-value="abs">|x|</button>
+        <button class="scientific" data-action="function" data-value="percent">%</button>
+        <button class="operator" data-action="operator" data-value="^">xʸ</button>
+        <button class="scientific" data-action="delete">DEL</button>
+
+        <button data-action="number" data-value="7">7</button>
+        <button data-action="number" data-value="8">8</button>
+        <button data-action="number" data-value="9">9</button>
+        <button class="operator" data-action="operator" data-value="/">÷</button>
+        <button class="operator" data-action="operator" data-value="*">×</button>
+
+        <button data-action="number" data-value="4">4</button>
+        <button data-action="number" data-value="5">5</button>
+        <button data-action="number" data-value="6">6</button>
+        <button class="operator" data-action="operator" data-value="-">−</button>
+        <button class="operator" data-action="operator" data-value="+">+</button>
+
+        <button data-action="number" data-value="1">1</button>
+        <button data-action="number" data-value="2">2</button>
+        <button data-action="number" data-value="3">3</button>
+        <button data-action="number" data-value="(">(</button>
+        <button data-action="number" data-value=")">)</button>
+
+        <button data-action="number" data-value="0">0</button>
+        <button data-action="number" data-value=".">.</button>
+        <button data-action="function" data-value="sign">±</button>
+        <button class="equal" data-action="calculate">=</button>
+    </div>
+
+    <div class="history">
+        <h3>Calculation History</h3>
+        <div id="history">No calculations yet.</div>
+    </div>
+
+    <div class="footer">
+        Infinity Scientific Calculator • Version 2.0
+    </div>
+
+</div>
+
+<script>
+const display = document.getElementById("display");
+const expression = document.getElementById("expression");
+const historyBox = document.getElementById("history");
+
+let angleMode = "DEG";
+let memory = 0;
+let current = "0";
+let justCalculated = false;
+let history = [];
+
+function update() {
+    display.value = current;
+}
+
+function setMode(mode) {
+    angleMode = mode;
+    document.getElementById("deg").classList.toggle("active", mode === "DEG");
+    document.getElementById("rad").classList.toggle("active", mode === "RAD");
+}
+
+function clearAll() {
+    current = "0";
+    expression.textContent = "Ready";
+    justCalculated = false;
+    update();
+}
+
+function addValue(value) {
+    if (justCalculated && /[0-9.(]/.test(value)) current = "0";
+    justCalculated = false;
+
+    if (value === ".") {
+        const last = current.split(/[+\-*/^()]/).pop();
+        if (last.includes(".")) return;
+    }
+
+    if (current === "0" && /[0-9]/.test(value)) {
+        current = value;
+    } else {
+        current += value;
+    }
+    update();
+}
+
+function deleteLast() {
+    if (justCalculated) return clearAll();
+    current = current.length > 1 ? current.slice(0, -1) : "0";
+    update();
+}
+
+function factorial(n) {
+    if (!Number.isInteger(n) || n < 0 || n > 170)
+        throw Error("Factorial requires an integer from 0 to 170");
+    let result = 1;
+    for (let i = 2; i <= n; i++) result *= i;
+    return result;
+}
+
+// Safe mathematical expression parser
+function evaluate(input) {
+    const tokens = input.match(
+        /\d*\.?\d+(?:e[+-]?\d+)?|[()+\-*/^%]|pi|E/gi
+    );
+
+    if (!tokens || tokens.join("") !== input.replace(/\s/g, ""))
+        throw Error("Invalid expression");
+
+    let pos = 0;
+
+    function primary() {
+        let token = tokens[pos++];
+
+        if (token === "+") return unary();
+        if (token === "-") return -unary();
+
+        if (token === "(") {
+            let value = addSub();
+            if (tokens[pos++] !== ")") throw Error("Missing )");
+            return value;
+        }
+
+        if (token === undefined) throw Error("Incomplete expression");
+        if (token.toLowerCase() === "pi") return Math.PI;
+        if (token === "E") return Math.E;
+
+        return Number(token);
+    }
+
+    function power() {
+        let value = primary();
+        if (tokens[pos] === "^") {
+            pos++;
+            value = Math.pow(value, unary());
+        }
+        return value;
+    }
+
+    function unary() { return power(); }
+
+    function multiply() {
+        let value = unary();
+        while (tokens[pos] === "*" || tokens[pos] === "/" || tokens[pos] === "%") {
+            let op = tokens[pos++];
+            let right = unary();
+            if (op === "/" && right === 0) throw Error("Division by zero");
+            value = op === "*" ? value * right :
+                    op === "/" ? value / right : value % right;
+        }
+        return value;
+    }
+
+    function addSub() {
+        let value = multiply();
+        while (tokens[pos] === "+" || tokens[pos] === "-") {
+            let op = tokens[pos++];
+            let right = multiply();
+            value = op === "+" ? value + right : value - right;
+        }
+        return value;
+    }
+
+    const result = addSub();
+    if (pos !== tokens.length || !Number.isFinite(result))
+        throw Error("Invalid calculation");
+    return result;
+}
+
+function getResult() {
+    return evaluate(current);
+}
+
+function format(value) {
+    if (!Number.isFinite(value)) throw Error("Math error");
+    return String(Number(value.toPrecision(12)));
+}
+
+function applyFunction(fn) {
+    try {
+        let x = getResult();
+        let result;
+
+        switch(fn) {
+            case "sin":
+                result = Math.sin(angleMode === "DEG" ? x * Math.PI / 180 : x);
+                break;
+            case "cos":
+                result = Math.cos(angleMode === "DEG" ? x * Math.PI / 180 : x);
+                break;
+            case "tan":
+                if (angleMode === "DEG" && Math.abs(Math.cos(x * Math.PI / 180)) < 1e-12)
+                    throw Error("Undefined tangent");
+                result = Math.tan(angleMode === "DEG" ? x * Math.PI / 180 : x);
+                break;
+            case "log":
+                if (x <= 0) throw Error("Invalid logarithm");
+                result = Math.log10(x);
+                break;
+            case "ln":
+                if (x <= 0) throw Error("Invalid logarithm");
+                result = Math.log(x);
+                break;
+            case "sqrt":
+                if (x < 0) throw Error("Invalid square root");
+                result = Math.sqrt(x);
+                break;
+            case "square": result = x*x; break;
+            case "reciprocal":
+                if (x === 0) throw Error("Division by zero");
+                result = 1/x;
+                break;
+            case "factorial": result = factorial(x); break;
+            case "exp": result = Math.exp(x); break;
+            case "abs": result = Math.abs(x); break;
+            case "percent": result = x/100; break;
+            case "pi": result = Math.PI; break;
+            case "sign": result = -x; break;
+        }
+
+        expression.textContent = fn + "(" + current + ")";
+        current = format(result);
+        justCalculated = true;
+        update();
+    } catch(e) {
+        current = "Error";
+        expression.textContent = e.message;
+        update();
+        justCalculated = true;
+    }
+}
+
+function calculate() {
+    try {
+        const old = current;
+        const result = getResult();
+        current = format(result);
+        expression.textContent = old + " =";
+        history.unshift(old + " = " + current);
+        history = history.slice(0, 20);
+        historyBox.innerHTML = history.map(item => {
+            const p = document.createElement("p");
+            p.textContent = item;
+            return p.outerHTML;
+        }).join("");
+        justCalculated = true;
+        update();
+    } catch(e) {
+        current = "Error";
+        expression.textContent = e.message;
+        update();
+        justCalculated = true;
+    }
+}
+
+function operate(op) {
+    if (current === "Error") clearAll();
+    if (justCalculated) justCalculated = false;
+    current += op;
+    update();
+}
+
+function memoryAction(action) {
+    if (action === "memory-clear") memory = 0;
+    if (action === "memory-recall") {
+        current = format(memory);
+        justCalculated = true;
+    }
+    if (action === "memory-add") memory += getResult();
+    if (action === "memory-subtract") memory -= getResult();
+    update();
+}
+
+document.getElementById("keys").addEventListener("click", e => {
+    const button = e.target.closest("button");
+    if (!button) return;
+
+    const action = button.dataset.action;
+    const value = button.dataset.value;
+
+    if (action === "number") addValue(value);
+    if (action === "operator") operate(value);
+    if (action === "function") applyFunction(value);
+    if (action === "calculate") calculate();
+    if (action === "clear") clearAll();
+    if (action === "delete") deleteLast();
+    if (action && action.startsWith("memory-")) memoryAction(action);
+});
+
+function toggleTheme() {
+    document.body.classList.toggle("light");
+}
+
+document.addEventListener("keydown", e => {
+    if (/^[0-9.]$/.test(e.key)) addValue(e.key);
+    else if (["+", "-", "*", "/", "^", "(", ")"].includes(e.key)) operate(e.key);
+    else if (e.key === "Enter" || e.key === "=") calculate();
+    else if (e.key === "Backspace") deleteLast();
+    else if (e.key === "Escape") clearAll();
+});
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js")
+            .then(() => console.log("Infinity Calculator is ready offline"))
+            .catch(error => console.error("Offline setup failed:", error));
+    });
+}
+</script>
+</body>
+</html>
